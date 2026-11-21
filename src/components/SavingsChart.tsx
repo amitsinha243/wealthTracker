@@ -13,8 +13,8 @@ import {
 import { useAssets } from "@/hooks/useAssets";
 import { useIncome } from "@/hooks/useIncome";
 import { useExpenses } from "@/hooks/useExpenses";
-import { useMemo } from "react";
-import { TrendingUp } from "lucide-react";
+import { useMemo, useState, useCallback } from "react";
+import { TrendingUp, Check } from "lucide-react";
 
 // ── Colour palette ────────────────────────────────────────────────────────────
 const SERIES = [
@@ -58,159 +58,206 @@ const fmt = (v: number) =>
 
 const fmtFull = (v: number) => `₹${v.toLocaleString("en-IN")}`;
 
-// ── Custom Tooltip ────────────────────────────────────────────────────────────
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (!active || !payload?.length) return null;
+// ── Custom Tooltip (receives activeSeries via closure) ────────────────────────
+const createCustomTooltip = (activeSeries: Set<string>) => {
+  const CustomTooltip = ({ active, payload, label }: any) => {
+    if (!active || !payload?.length) return null;
 
-  // The raw row data is accessible via payload[0].payload
-  const rawRow = payload[0]?.payload ?? {};
+    const rawRow = payload[0]?.payload ?? {};
 
-  // For Savings Accounts, use the real signed delta from the raw row
-  // so negative months show correctly even though bar is clamped to 0
-  const getSavingsDisplayValue = (dataKey: string) => {
-    if (dataKey === "Savings Accounts") return rawRow["savingsDelta"] ?? 0;
-    const entry = payload.find((p: any) => p.dataKey === dataKey);
-    return entry?.value ?? 0;
-  };
+    const getSavingsDisplayValue = (dataKey: string) => {
+      if (dataKey === "Savings Accounts") return rawRow["savingsDelta"] ?? 0;
+      const entry = payload.find((p: any) => p.dataKey === dataKey);
+      return entry?.value ?? 0;
+    };
 
-  // Total uses real signed delta
-  const total =
-    (rawRow["savingsDelta"] ?? 0) +
-    ((rawRow["Mutual Funds"] ?? 0) +
-      (rawRow["Deposits"] ?? 0) +
-      (rawRow["Stocks"] ?? 0));
+    // Only include active series in the total
+    let total = 0;
+    if (activeSeries.has("Savings Accounts")) total += rawRow["savingsDelta"] ?? 0;
+    if (activeSeries.has("Mutual Funds")) total += rawRow["Mutual Funds"] ?? 0;
+    if (activeSeries.has("Deposits")) total += rawRow["Deposits"] ?? 0;
+    if (activeSeries.has("Stocks")) total += rawRow["Stocks"] ?? 0;
 
-  return (
-    <div
-      style={{
-        background: "hsl(var(--card))",
-        border: "1px solid hsl(var(--border))",
-        borderRadius: "12px",
-        padding: "12px 16px",
-        boxShadow: "0 10px 40px rgba(0,0,0,0.25)",
-        minWidth: 220,
-      }}
-    >
-      <p
-        style={{
-          fontSize: 13,
-          fontWeight: 700,
-          color: "hsl(var(--foreground))",
-          marginBottom: 10,
-          borderBottom: "1px solid hsl(var(--border))",
-          paddingBottom: 6,
-        }}
-      >
-        {label}
-      </p>
+    const visibleSeries = SERIES.filter((s) => activeSeries.has(s.key));
 
-      {SERIES.map((s) => {
-        const displayVal = getSavingsDisplayValue(s.key);
-        const isNegative = s.key === "Savings Accounts" && displayVal < 0;
-        return (
-          <div
-            key={s.key}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 16,
-              marginBottom: 6,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span
-                style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: "50%",
-                  background: isNegative ? "#ef4444" : s.color,
-                  display: "inline-block",
-                  flexShrink: 0,
-                }}
-              />
-              <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
-                {s.key}
-                {isNegative && <span style={{ fontSize: 10, marginLeft: 4, color: "#ef4444" }}>▼ loss</span>}
-              </span>
-            </div>
-            <span
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                color: isNegative ? "#ef4444" : s.color,
-              }}
-            >
-              {isNegative ? `-${fmtFull(Math.abs(displayVal))}` : fmtFull(displayVal)}
-            </span>
-          </div>
-        );
-      })}
-
+    return (
       <div
         style={{
-          marginTop: 8,
-          paddingTop: 8,
-          borderTop: "1px solid hsl(var(--border))",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
+          background: "hsl(var(--card))",
+          border: "1px solid hsl(var(--border))",
+          borderRadius: "12px",
+          padding: "12px 16px",
+          boxShadow: "0 10px 40px rgba(0,0,0,0.25)",
+          minWidth: 220,
         }}
       >
-        <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
-          Net Total
-        </span>
-        <span
+        <p
           style={{
             fontSize: 13,
             fontWeight: 700,
-            color: total < 0 ? "#ef4444" : "hsl(var(--foreground))",
+            color: "hsl(var(--foreground))",
+            marginBottom: 10,
+            borderBottom: "1px solid hsl(var(--border))",
+            paddingBottom: 6,
           }}
         >
-          {total < 0 ? `-${fmtFull(Math.abs(total))}` : fmtFull(total)}
-        </span>
+          {label}
+        </p>
+
+        {visibleSeries.map((s) => {
+          const displayVal = getSavingsDisplayValue(s.key);
+          const isNegative = s.key === "Savings Accounts" && displayVal < 0;
+          return (
+            <div
+              key={s.key}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 16,
+                marginBottom: 6,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: "50%",
+                    background: isNegative ? "#ef4444" : s.color,
+                    display: "inline-block",
+                    flexShrink: 0,
+                  }}
+                />
+                <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
+                  {s.key}
+                  {isNegative && <span style={{ fontSize: 10, marginLeft: 4, color: "#ef4444" }}>▼ loss</span>}
+                </span>
+              </div>
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: isNegative ? "#ef4444" : s.color,
+                }}
+              >
+                {isNegative ? `-${fmtFull(Math.abs(displayVal))}` : fmtFull(displayVal)}
+              </span>
+            </div>
+          );
+        })}
+
+        <div
+          style={{
+            marginTop: 8,
+            paddingTop: 8,
+            borderTop: "1px solid hsl(var(--border))",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
+            Net Total
+          </span>
+          <span
+            style={{
+              fontSize: 13,
+              fontWeight: 700,
+              color: total < 0 ? "#ef4444" : "hsl(var(--foreground))",
+            }}
+          >
+            {total < 0 ? `-${fmtFull(Math.abs(total))}` : fmtFull(total)}
+          </span>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
+  return CustomTooltip;
 };
 
-// ── Custom Legend ─────────────────────────────────────────────────────────────
-const CustomLegend = () => (
+// ── Interactive Legend with Square Checkboxes ─────────────────────────────────
+const InteractiveLegend = ({
+  activeSeries,
+  onToggle,
+}: {
+  activeSeries: Set<string>;
+  onToggle: (key: string) => void;
+}) => (
   <div
     style={{
       display: "flex",
       justifyContent: "center",
-      gap: 20,
+      gap: 6,
       flexWrap: "wrap",
-      marginTop: 12,
+      marginTop: 14,
     }}
   >
-    {SERIES.map((s) => (
-      <div
-        key={s.key}
-        style={{ display: "flex", alignItems: "center", gap: 6 }}
-      >
-        <span
+    {SERIES.map((s) => {
+      const isActive = activeSeries.has(s.key);
+      return (
+        <button
+          key={s.key}
+          type="button"
+          onClick={() => onToggle(s.key)}
+          className="group"
           style={{
-            width: 12,
-            height: 12,
-            borderRadius: 3,
-            background: `linear-gradient(135deg, ${s.gradientStart}, ${s.gradientEnd})`,
-            display: "inline-block",
-            flexShrink: 0,
-          }}
-        />
-        <span
-          style={{
-            fontSize: 12,
-            color: "hsl(var(--muted-foreground))",
-            fontWeight: 500,
+            display: "flex",
+            alignItems: "center",
+            gap: 7,
+            padding: "5px 12px 5px 8px",
+            borderRadius: 8,
+            border: `1.5px solid ${isActive ? s.color + "50" : "hsl(var(--border))"}`,
+            background: isActive ? s.color + "12" : "transparent",
+            cursor: "pointer",
+            transition: "all 0.2s ease",
+            opacity: isActive ? 1 : 0.5,
           }}
         >
-          {s.key}
-        </span>
-      </div>
-    ))}
+          {/* Square checkbox */}
+          <span
+            style={{
+              width: 16,
+              height: 16,
+              borderRadius: 3,
+              border: `2px solid ${isActive ? s.color : "hsl(var(--muted-foreground))"}`,
+              background: isActive
+                ? `linear-gradient(135deg, ${s.gradientStart}, ${s.gradientEnd})`
+                : "transparent",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+              transition: "all 0.2s ease",
+              boxShadow: isActive ? `0 0 6px ${s.color}40` : "none",
+            }}
+          >
+            {isActive && (
+              <Check
+                size={11}
+                strokeWidth={3}
+                style={{ color: "#fff" }}
+              />
+            )}
+          </span>
+
+          {/* Label */}
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 500,
+              color: isActive
+                ? "hsl(var(--foreground))"
+                : "hsl(var(--muted-foreground))",
+              transition: "color 0.2s ease",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {s.key}
+          </span>
+        </button>
+      );
+    })}
   </div>
 );
 
@@ -225,6 +272,25 @@ export const SavingsChart = () => {
 
   const { incomes, loading: incomeLoading } = useIncome();
   const { expenses, loading: expenseLoading } = useExpenses();
+
+  // ── Active asset type toggles (all enabled by default) ──────────────────
+  const [activeSeries, setActiveSeries] = useState<Set<string>>(
+    () => new Set(SERIES.map((s) => s.key))
+  );
+
+  const handleToggle = useCallback((key: string) => {
+    setActiveSeries((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        // Prevent unchecking the last active series
+        if (next.size === 1) return prev;
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }, []);
 
   const chartData = useMemo(() => {
     const monthlyIncome: { [key: string]: number } = {};
@@ -320,20 +386,32 @@ export const SavingsChart = () => {
     return months;
   }, [incomes, expenses, mutualFundTransactions, stockTransactions, fixedDeposits]);
 
-  // ── Summary stats for header pills ───────────────────────────────────────
+  // ── Filter series based on active toggles ───────────────────────────────
+  const visibleSeries = useMemo(
+    () => SERIES.filter((s) => activeSeries.has(s.key)),
+    [activeSeries]
+  );
+
+  // ── Summary stats for header pills (only active series) ─────────────────
   const totals = useMemo(
     () =>
-      SERIES.map((s) => ({
+      visibleSeries.map((s) => ({
         ...s,
         total: chartData.reduce(
           (sum, row) => sum + ((row as any)[s.key] || 0),
           0
         ),
       })),
-    [chartData]
+    [chartData, visibleSeries]
   );
 
   const grandTotal = totals.reduce((s, t) => s + t.total, 0);
+
+  // ── Memoize custom tooltip so it updates when activeSeries changes ──────
+  const TooltipComponent = useMemo(
+    () => createCustomTooltip(activeSeries),
+    [activeSeries]
+  );
 
   return (
     <Card className="col-span-full lg:col-span-2 border-border/50 overflow-hidden">
@@ -363,7 +441,7 @@ export const SavingsChart = () => {
           </div>
         </div>
 
-        {/* Per-series stat pills */}
+        {/* Per-series stat pills (only for active series) */}
         <div className="flex flex-wrap gap-2 mt-3">
           {totals.map((t) => (
             <div
@@ -440,7 +518,7 @@ export const SavingsChart = () => {
             />
 
             <Tooltip
-              content={<CustomTooltip />}
+              content={<TooltipComponent />}
               cursor={{
                 fill: "hsl(var(--muted))",
                 radius: 4,
@@ -448,16 +526,23 @@ export const SavingsChart = () => {
               }}
             />
 
-            <Legend content={<CustomLegend />} />
+            <Legend
+              content={
+                <InteractiveLegend
+                  activeSeries={activeSeries}
+                  onToggle={handleToggle}
+                />
+              }
+            />
 
-            {SERIES.map((s, idx) => (
+            {visibleSeries.map((s, idx) => (
               <Bar
                 key={s.key}
                 dataKey={s.key}
                 stackId="a"
                 fill={`url(#grad-${s.key.replace(/\s/g, "")})`}
                 maxBarSize={48}
-                radius={idx === SERIES.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]}
+                radius={idx === visibleSeries.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]}
                 isAnimationActive={true}
                 animationBegin={idx * 100}
                 animationDuration={800}
