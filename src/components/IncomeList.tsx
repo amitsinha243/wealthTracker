@@ -31,11 +31,20 @@ export const IncomeList = () => {
   const { fetchAssets } = useAssets();
   const [editIncome, setEditIncome] = useState<Income | null>(null);
   const [deleteIncomeId, setDeleteIncomeId] = useState<string | null>(null);
-  const [monthFilter, setMonthFilter] = useState<string>("all");
+  const [monthFilter, setMonthFilter] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
 
-  // Get unique months from incomes
+  // Get unique months from incomes (always include current month for the default filter)
   const availableMonths = useMemo(() => {
     const months = new Map<string, string>();
+    const now = new Date();
+    const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currentLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    months.set(currentKey, currentLabel);
+
     incomes.forEach(income => {
       const date = new Date(income.date);
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
@@ -45,16 +54,31 @@ export const IncomeList = () => {
     return Array.from(months.entries()).sort((a, b) => b[0].localeCompare(a[0]));
   }, [incomes]);
 
-  // Filter incomes based on selected month
-  const filteredIncomes = useMemo(() => {
-    if (monthFilter === "all") return incomes;
-    
-    return incomes.filter(income => {
-      const date = new Date(income.date);
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      return key === monthFilter;
+  // Get unique income sources
+  const availableSources = useMemo(() => {
+    const sources = new Set<string>();
+    incomes.forEach(income => {
+      if (income.source) {
+        sources.add(income.source);
+      }
     });
-  }, [incomes, monthFilter]);
+    return Array.from(sources).sort((a, b) => a.localeCompare(b));
+  }, [incomes]);
+
+  // Filter incomes based on selected month and source
+  const filteredIncomes = useMemo(() => {
+    return incomes.filter(income => {
+      if (monthFilter !== "all") {
+        const date = new Date(income.date);
+        const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        if (key !== monthFilter) return false;
+      }
+      if (sourceFilter !== "all" && income.source !== sourceFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [incomes, monthFilter, sourceFilter]);
 
   const filteredTotal = filteredIncomes.reduce((sum, inc) => sum + inc.amount, 0);
 
@@ -108,18 +132,30 @@ export const IncomeList = () => {
             ))}
           </SelectContent>
         </Select>
-        
-        {monthFilter !== "all" && (
-          <Badge variant="default" className="ml-auto">
-            Total: ₹{filteredTotal.toLocaleString('en-IN')}
-          </Badge>
-        )}
+
+        <Select value={sourceFilter} onValueChange={setSourceFilter}>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Select source" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Sources</SelectItem>
+            {availableSources.map((source) => (
+              <SelectItem key={source} value={source}>
+                {source}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Badge variant="default" className="ml-auto">
+          Total: ₹{filteredTotal.toLocaleString('en-IN')}
+        </Badge>
       </div>
 
       {sortedIncomes.length === 0 ? (
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
-            No income entries for selected month.
+            No income entries for selected filters.
           </CardContent>
         </Card>
       ) : (
