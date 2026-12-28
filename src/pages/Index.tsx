@@ -4,7 +4,6 @@ import { Wallet, TrendingUp, PiggyBank, Landmark, Plus, Receipt, TrendingDown } 
 import { useAuth } from "@/contexts/AuthContext";
 import { useAssets } from "@/hooks/useAssets";
 import { AssetCard } from "@/components/AssetCard";
-import { SavingsChart } from "@/components/SavingsChart";
 import { TopExpenses } from "@/components/TopExpenses";
 import { useIncome } from "@/hooks/useIncome";
 import { useExpenses } from "@/hooks/useExpenses";
@@ -443,9 +442,6 @@ const Index = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <IncomeVsExpenseChart />
             <TopExpenses />
-          </div>
-          <div className="grid grid-cols-1 mt-6">
-            <SavingsChart />
           </div>
         </section>
       </main>
