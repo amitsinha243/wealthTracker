@@ -8,45 +8,42 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
-  Cell,
 } from "recharts";
 import { useAssets } from "@/hooks/useAssets";
-import { useIncome } from "@/hooks/useIncome";
-import { useExpenses } from "@/hooks/useExpenses";
 import { useMemo, useState, useCallback } from "react";
 import { TrendingUp, Check } from "lucide-react";
 
-// ── Colour palette ────────────────────────────────────────────────────────────
+// ── Colour palette (Investment asset types) ──────────────────────────────────
 const SERIES = [
   {
-    key: "Savings Accounts",
-    color: "#10b981",        // emerald
-    gradientStart: "#34d399",
-    gradientEnd: "#059669",
-    dot: "bg-emerald-400",
-  },
-  {
     key: "Mutual Funds",
-    color: "#3b82f6",        // blue
+    color: "#3b82f6", // blue
     gradientStart: "#60a5fa",
     gradientEnd: "#1d4ed8",
-    dot: "bg-blue-400",
   },
   {
     key: "Deposits",
-    color: "#f59e0b",        // amber
+    color: "#f59e0b", // amber
     gradientStart: "#fcd34d",
     gradientEnd: "#d97706",
-    dot: "bg-amber-400",
   },
   {
     key: "Stocks",
-    color: "#8b5cf6",        // violet
+    color: "#8b5cf6", // violet
     gradientStart: "#a78bfa",
     gradientEnd: "#6d28d9",
-    dot: "bg-violet-400",
   },
 ] as const;
+
+type SeriesKey = (typeof SERIES)[number]["key"];
+
+interface ChartRow {
+  month: string;
+  fullMonth: string;
+  "Mutual Funds": number;
+  Deposits: number;
+  Stocks: number;
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const fmt = (v: number) =>
@@ -56,29 +53,27 @@ const fmt = (v: number) =>
       ? `₹${(v / 1_000).toFixed(1)}k`
       : `₹${v.toFixed(0)}`;
 
-const fmtFull = (v: number) => `₹${v.toLocaleString("en-IN")}`;
+const fmtFull = (v: number) =>
+  `${v < 0 ? "-" : ""}₹${Math.abs(Math.round(v)).toLocaleString("en-IN")}`;
 
-// ── Custom Tooltip (receives activeSeries via closure) ────────────────────────
-const createCustomTooltip = (activeSeries: Set<string>) => {
-  const CustomTooltip = ({ active, payload, label }: any) => {
+// ── Custom Tooltip (receives activeSeries & chartData via closure) ────────────
+const createCustomTooltip = (activeSeries: Set<SeriesKey>, chartData: ChartRow[]) => {
+  const CustomTooltip = ({ active, payload }: any) => {
     if (!active || !payload?.length) return null;
 
-    const rawRow = payload[0]?.payload ?? {};
-
-    const getSavingsDisplayValue = (dataKey: string) => {
-      if (dataKey === "Savings Accounts") return rawRow["savingsDelta"] ?? 0;
-      const entry = payload.find((p: any) => p.dataKey === dataKey);
-      return entry?.value ?? 0;
-    };
-
-    // Only include active series in the total
-    let total = 0;
-    if (activeSeries.has("Savings Accounts")) total += rawRow["savingsDelta"] ?? 0;
-    if (activeSeries.has("Mutual Funds")) total += rawRow["Mutual Funds"] ?? 0;
-    if (activeSeries.has("Deposits")) total += rawRow["Deposits"] ?? 0;
-    if (activeSeries.has("Stocks")) total += rawRow["Stocks"] ?? 0;
+    const rawRow: ChartRow = payload[0]?.payload;
+    if (!rawRow) return null;
 
     const visibleSeries = SERIES.filter((s) => activeSeries.has(s.key));
+    const total = visibleSeries.reduce((sum, s) => sum + (rawRow[s.key] || 0), 0);
+
+    // Compute delta vs previous month for active series
+    const idx = chartData.findIndex((r) => r.month === rawRow.month);
+    const prevRow = idx > 0 ? chartData[idx - 1] : null;
+    const prevTotal = prevRow
+      ? visibleSeries.reduce((sum, s) => sum + (prevRow[s.key] || 0), 0)
+      : null;
+    const momDiff = prevTotal !== null ? total - prevTotal : null;
 
     return (
       <div
@@ -88,7 +83,7 @@ const createCustomTooltip = (activeSeries: Set<string>) => {
           borderRadius: "12px",
           padding: "12px 16px",
           boxShadow: "0 10px 40px rgba(0,0,0,0.25)",
-          minWidth: 220,
+          minWidth: 235,
         }}
       >
         <p
@@ -101,12 +96,12 @@ const createCustomTooltip = (activeSeries: Set<string>) => {
             paddingBottom: 6,
           }}
         >
-          {label}
+          {rawRow.fullMonth}
         </p>
 
         {visibleSeries.map((s) => {
-          const displayVal = getSavingsDisplayValue(s.key);
-          const isNegative = s.key === "Savings Accounts" && displayVal < 0;
+          const val = rawRow[s.key] || 0;
+          const share = total > 0 ? ((val / total) * 100).toFixed(0) : "0";
           return (
             <div
               key={s.key}
@@ -124,25 +119,29 @@ const createCustomTooltip = (activeSeries: Set<string>) => {
                     width: 10,
                     height: 10,
                     borderRadius: "50%",
-                    background: isNegative ? "#ef4444" : s.color,
+                    background: s.color,
                     display: "inline-block",
                     flexShrink: 0,
                   }}
                 />
                 <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
                   {s.key}
-                  {isNegative && <span style={{ fontSize: 10, marginLeft: 4, color: "#ef4444" }}>▼ loss</span>}
                 </span>
               </div>
-              <span
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: isNegative ? "#ef4444" : s.color,
-                }}
-              >
-                {isNegative ? `-${fmtFull(Math.abs(displayVal))}` : fmtFull(displayVal)}
-              </span>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span style={{ fontSize: 10, color: "hsl(var(--muted-foreground))" }}>
+                  ({share}%)
+                </span>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: s.color,
+                  }}
+                >
+                  {fmtFull(val)}
+                </span>
+              </div>
             </div>
           );
         })}
@@ -158,18 +157,42 @@ const createCustomTooltip = (activeSeries: Set<string>) => {
           }}
         >
           <span style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>
-            Net Total
+            Month Total
           </span>
           <span
             style={{
               fontSize: 13,
               fontWeight: 700,
-              color: total < 0 ? "#ef4444" : "hsl(var(--foreground))",
+              color: "hsl(var(--foreground))",
             }}
           >
-            {total < 0 ? `-${fmtFull(Math.abs(total))}` : fmtFull(total)}
+            {fmtFull(total)}
           </span>
         </div>
+
+        {momDiff !== null && (
+          <div
+            style={{
+              marginTop: 6,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              fontSize: 11,
+              color: "hsl(var(--muted-foreground))",
+            }}
+          >
+            <span>vs previous month</span>
+            <span
+              style={{
+                fontWeight: 600,
+                color: momDiff >= 0 ? "#10b981" : "#f43f5e",
+              }}
+            >
+              {momDiff >= 0 ? "+" : ""}
+              {fmtFull(momDiff)}
+            </span>
+          </div>
+        )}
       </div>
     );
   };
@@ -181,8 +204,8 @@ const InteractiveLegend = ({
   activeSeries,
   onToggle,
 }: {
-  activeSeries: Set<string>;
-  onToggle: (key: string) => void;
+  activeSeries: Set<SeriesKey>;
+  onToggle: (key: SeriesKey) => void;
 }) => (
   <div
     style={{
@@ -232,13 +255,7 @@ const InteractiveLegend = ({
               boxShadow: isActive ? `0 0 6px ${s.color}40` : "none",
             }}
           >
-            {isActive && (
-              <Check
-                size={11}
-                strokeWidth={3}
-                style={{ color: "#fff" }}
-              />
-            )}
+            {isActive && <Check size={11} strokeWidth={3} style={{ color: "#fff" }} />}
           </span>
 
           {/* Label */}
@@ -246,9 +263,7 @@ const InteractiveLegend = ({
             style={{
               fontSize: 12,
               fontWeight: 500,
-              color: isActive
-                ? "hsl(var(--foreground))"
-                : "hsl(var(--muted-foreground))",
+              color: isActive ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))",
               transition: "color 0.2s ease",
               whiteSpace: "nowrap",
             }}
@@ -263,26 +278,17 @@ const InteractiveLegend = ({
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export const SavingsChart = () => {
-  const {
-    fixedDeposits,
-    mutualFundTransactions,
-    stockTransactions,
-    loading: assetsLoading
-  } = useAssets();
+  const { fixedDeposits, mutualFundTransactions, stockTransactions } = useAssets();
 
-  const { incomes, loading: incomeLoading } = useIncome();
-  const { expenses, loading: expenseLoading } = useExpenses();
-
-  // ── Active asset type toggles (all enabled by default) ──────────────────
-  const [activeSeries, setActiveSeries] = useState<Set<string>>(
+  const [monthsRange, setMonthsRange] = useState<6 | 12>(12);
+  const [activeSeries, setActiveSeries] = useState<Set<SeriesKey>>(
     () => new Set(SERIES.map((s) => s.key))
   );
 
-  const handleToggle = useCallback((key: string) => {
+  const handleToggle = useCallback((key: SeriesKey) => {
     setActiveSeries((prev) => {
       const next = new Set(prev);
       if (next.has(key)) {
-        // Prevent unchecking the last active series
         if (next.size === 1) return prev;
         next.delete(key);
       } else {
@@ -292,24 +298,10 @@ export const SavingsChart = () => {
     });
   }, []);
 
-  const chartData = useMemo(() => {
-    const monthlyIncome: { [key: string]: number } = {};
-    const monthlyExpense: { [key: string]: number } = {};
+  const chartData = useMemo<ChartRow[]>(() => {
     const monthlyFunds: { [key: string]: number } = {};
     const monthlyDeposits: { [key: string]: number } = {};
     const monthlyStocks: { [key: string]: number } = {};
-
-    incomes.forEach(income => {
-      const date = new Date(income.date);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-      monthlyIncome[monthKey] = (monthlyIncome[monthKey] || 0) + income.amount;
-    });
-
-    expenses.forEach(expense => {
-      const date = new Date(expense.date);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-      monthlyExpense[monthKey] = (monthlyExpense[monthKey] || 0) + expense.amount;
-    });
 
     mutualFundTransactions.forEach((transaction) => {
       const date = new Date(transaction.purchaseDate);
@@ -325,7 +317,7 @@ export const SavingsChart = () => {
         const now = new Date();
         const endDate = maturityDate < now ? maturityDate : now;
 
-        let currentDate = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+        const currentDate = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
         while (currentDate <= endDate) {
           const monthKey = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}`;
           monthlyDeposits[monthKey] = (monthlyDeposits[monthKey] || 0) + deposit.amount;
@@ -341,76 +333,79 @@ export const SavingsChart = () => {
     stockTransactions.forEach((transaction) => {
       const date = new Date(transaction.purchaseDate);
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-      monthlyStocks[monthKey] = (monthlyStocks[monthKey] || 0) + transaction.quantity * transaction.purchasePrice;
+      monthlyStocks[monthKey] =
+        (monthlyStocks[monthKey] || 0) + transaction.quantity * transaction.purchasePrice;
     });
 
-    const months: ({
-      month: string;
-      "Savings Accounts": number;
-      savingsDelta: number;
-      "Mutual Funds": number;
-      Deposits: number;
-      Stocks: number;
-    })[] = [];
+    const months: ChartRow[] = [];
     const now = new Date();
-    for (let i = 11; i >= 0; i--) {
+    for (let i = monthsRange - 1; i >= 0; i--) {
       const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
       const monthName = date.toLocaleDateString("en-US", {
         month: "short",
         year: "2-digit",
       });
-
-      const mFunds = monthlyFunds[monthKey] || 0;
-      const mDeposits = monthlyDeposits[monthKey] || 0;
-      const mStocks = monthlyStocks[monthKey] || 0;
-      const mIncome = monthlyIncome[monthKey] || 0;
-      const mExpense = monthlyExpense[monthKey] || 0;
-
-      // Signed delta: net cash flow after all investments
-      const netSavings = mIncome - mExpense;
-      const savingsDelta = netSavings - (mFunds + mDeposits + mStocks);
+      const fullMonth = date.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+      });
 
       months.push({
         month: monthName,
-        // Bar height is clamped to 0 for negative months
-        "Savings Accounts": Math.max(0, savingsDelta),
-        // Real signed value for the tooltip
-        savingsDelta,
-        "Mutual Funds": mFunds,
-        Deposits: mDeposits,
-        Stocks: mStocks,
+        fullMonth,
+        "Mutual Funds": monthlyFunds[monthKey] || 0,
+        Deposits: monthlyDeposits[monthKey] || 0,
+        Stocks: monthlyStocks[monthKey] || 0,
       });
     }
 
     return months;
-  }, [incomes, expenses, mutualFundTransactions, stockTransactions, fixedDeposits]);
+  }, [mutualFundTransactions, stockTransactions, fixedDeposits, monthsRange]);
 
-  // ── Filter series based on active toggles ───────────────────────────────
   const visibleSeries = useMemo(
     () => SERIES.filter((s) => activeSeries.has(s.key)),
     [activeSeries]
   );
 
-  // ── Summary stats for header pills (only active series) ─────────────────
-  const totals = useMemo(
-    () =>
-      visibleSeries.map((s) => ({
-        ...s,
-        total: chartData.reduce(
-          (sum, row) => sum + ((row as any)[s.key] || 0),
-          0
-        ),
-      })),
-    [chartData, visibleSeries]
-  );
+  // ── Detailed summary stats per active asset type ─────────────────────────
+  const currentRow = chartData[chartData.length - 1];
+
+  const totals = useMemo(() => {
+    const raw = visibleSeries.map((s) => {
+      const total = chartData.reduce((sum, row) => sum + (row[s.key] || 0), 0);
+      const thisMonth = currentRow ? currentRow[s.key] || 0 : 0;
+      const avg = chartData.length > 0 ? total / chartData.length : 0;
+      return { ...s, total, thisMonth, avg };
+    });
+    const sumAll = raw.reduce((acc, item) => acc + item.total, 0);
+    return raw.map((item) => ({
+      ...item,
+      share: sumAll > 0 ? (item.total / sumAll) * 100 : 0,
+    }));
+  }, [chartData, visibleSeries, currentRow]);
 
   const grandTotal = totals.reduce((s, t) => s + t.total, 0);
+  const thisMonthTotal = totals.reduce((s, t) => s + t.thisMonth, 0);
+  const avgMonthlyTotal = chartData.length > 0 ? grandTotal / chartData.length : 0;
 
-  // ── Memoize custom tooltip so it updates when activeSeries changes ──────
+  const peakMonth = useMemo(() => {
+    if (chartData.length === 0) return null;
+    let bestMonth = chartData[0].month;
+    let bestVal = 0;
+    chartData.forEach((row) => {
+      const rowTotal = visibleSeries.reduce((sum, s) => sum + (row[s.key] || 0), 0);
+      if (rowTotal >= bestVal) {
+        bestVal = rowTotal;
+        bestMonth = row.month;
+      }
+    });
+    return { month: bestMonth, total: bestVal };
+  }, [chartData, visibleSeries]);
+
   const TooltipComponent = useMemo(
-    () => createCustomTooltip(activeSeries),
-    [activeSeries]
+    () => createCustomTooltip(activeSeries, chartData),
+    [activeSeries, chartData]
   );
 
   return (
@@ -420,49 +415,85 @@ export const SavingsChart = () => {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="p-1.5 rounded-lg bg-emerald-500/10">
-                <TrendingUp className="h-4 w-4 text-emerald-500" />
+              <div className="p-1.5 rounded-lg bg-blue-500/10">
+                <TrendingUp className="h-4 w-4 text-blue-500" />
               </div>
               <CardTitle className="text-foreground text-lg">
                 Monthly Savings by Asset Type
               </CardTitle>
             </div>
             <p className="text-xs text-muted-foreground ml-9">
-              Asset additions by category across the last 12 months
+              Investment additions across Mutual Funds, Deposits &amp; Stocks ({monthsRange}M)
             </p>
           </div>
 
-          {/* Grand total pill */}
-          <div className="flex flex-col items-end gap-1">
-            <span className="text-xs text-muted-foreground">12-Month Total</span>
-            <span className="text-xl font-bold text-foreground">
-              {fmtFull(grandTotal)}
-            </span>
+          <div className="flex items-center gap-4">
+            {/* 6M / 12M Range Switcher */}
+            <div className="flex items-center rounded-lg border border-border/60 bg-muted/30 p-0.5">
+              {([6, 12] as const).map((range) => (
+                <button
+                  key={range}
+                  type="button"
+                  onClick={() => setMonthsRange(range)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                    monthsRange === range
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {range}M
+                </button>
+              ))}
+            </div>
+
+            {/* Grand total */}
+            <div className="flex flex-col items-end gap-0.5">
+              <span className="text-xs text-muted-foreground">{monthsRange}-Month Invested</span>
+              <span className="text-xl font-bold text-foreground">
+                {fmtFull(grandTotal)}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Per-series stat pills (only for active series) */}
-        <div className="flex flex-wrap gap-2 mt-3">
+        {/* Detailed per-series stat cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
           {totals.map((t) => (
             <div
               key={t.key}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium"
+              className="rounded-xl p-3 border"
               style={{
-                background: `${t.color}18`,
-                border: `1px solid ${t.color}40`,
-                color: t.color,
+                background: `${t.color}0e`,
+                borderColor: `${t.color}35`,
               }}
             >
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
-                  background: t.color,
-                  display: "inline-block",
-                }}
-              />
-              {t.key}: {fmt(t.total)}
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: "50%",
+                      background: t.color,
+                      display: "inline-block",
+                    }}
+                  />
+                  <span className="text-xs font-medium text-muted-foreground">{t.key}</span>
+                </div>
+                <span
+                  className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full"
+                  style={{ background: `${t.color}20`, color: t.color }}
+                >
+                  {t.share.toFixed(0)}%
+                </span>
+              </div>
+              <div className="text-base font-bold" style={{ color: t.color }}>
+                {fmtFull(t.total)}
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground mt-1">
+                <span>This mo: {fmt(t.thisMonth)}</span>
+                <span>Avg: {fmt(t.avg)}/mo</span>
+              </div>
             </div>
           ))}
         </div>
@@ -470,7 +501,7 @@ export const SavingsChart = () => {
 
       {/* ── Chart ───────────────────────────────────────────────────────── */}
       <CardContent className="pt-2">
-        <ResponsiveContainer width="100%" height={380}>
+        <ResponsiveContainer width="100%" height={360}>
           <BarChart
             data={chartData}
             barCategoryGap="22%"
@@ -551,6 +582,26 @@ export const SavingsChart = () => {
             ))}
           </BarChart>
         </ResponsiveContainer>
+
+        {/* ── Investment Trend Footer Strip ──────────────────────────────── */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-4 pt-3 border-t border-border/50 text-xs">
+          <div className="flex items-center justify-between sm:justify-start sm:gap-2 px-3 py-2 rounded-lg bg-muted/30">
+            <span className="text-muted-foreground">This Month Invested:</span>
+            <span className="font-semibold text-foreground">{fmtFull(thisMonthTotal)}</span>
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-start sm:gap-2 px-3 py-2 rounded-lg bg-muted/30">
+            <span className="text-muted-foreground">Avg Monthly Investment:</span>
+            <span className="font-semibold text-blue-500">{fmtFull(avgMonthlyTotal)}</span>
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-start sm:gap-2 px-3 py-2 rounded-lg bg-muted/30">
+            <span className="text-muted-foreground">Peak Month:</span>
+            <span className="font-semibold text-foreground">
+              {peakMonth ? `${peakMonth.month} (${fmtFull(peakMonth.total)})` : "—"}
+            </span>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

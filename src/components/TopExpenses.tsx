@@ -72,19 +72,18 @@ export const TopExpenses = () => {
 
   const totalAmount = Object.values(categoryTotals).reduce((s, v) => s + v, 0);
 
-  const topExpenses = Object.entries(categoryTotals)
+  const categoryExpenses = Object.entries(categoryTotals)
     .map(([category, amount]) => ({
       category,
       amount,
       percentage: totalAmount > 0 ? Math.round((amount / totalAmount) * 100) : 0,
     }))
-    .sort((a, b) => b.amount - a.amount)
-    .slice(0, 5);
+    .sort((a, b) => b.amount - a.amount);
 
   const monthName = currentDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
   return (
-    <Card className="border-border/50 overflow-hidden">
+    <Card className="border-border/50 overflow-hidden flex flex-col">
       {/* Header */}
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
@@ -93,7 +92,7 @@ export const TopExpenses = () => {
               <div className="p-1.5 rounded-lg bg-rose-500/10">
                 <Receipt className="h-4 w-4 text-rose-500" />
               </div>
-              <CardTitle className="text-foreground text-base">Top 5 Expenses</CardTitle>
+              <CardTitle className="text-foreground text-base">Expenses by Category</CardTitle>
             </div>
             <p className="text-xs text-muted-foreground ml-8">{monthName}</p>
           </div>
@@ -108,80 +107,83 @@ export const TopExpenses = () => {
         </div>
       </CardHeader>
 
-      <CardContent className="pt-0">
-        {topExpenses.length === 0 ? (
+      <CardContent className="pt-0 flex-1 flex flex-col">
+        {categoryExpenses.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-10 gap-3 text-muted-foreground">
             <Receipt className="h-8 w-8 opacity-20" />
             <p className="text-sm">No expenses recorded for {monthName}</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {topExpenses.map((expense, index) => {
-              const cfg = getCategoryConfig(expense.category);
-              const Icon = cfg.icon;
-              const rankGrad = RANK_GRADIENTS[index];
-              const rankColor = RANK_COLORS[index];
+          <>
+            <div className="space-y-1.5">
+              {categoryExpenses.map((expense, index) => {
+                const cfg = getCategoryConfig(expense.category);
+                const Icon = cfg.icon;
+                const rankGrad = RANK_GRADIENTS[index] ?? "from-slate-500 to-gray-500";
 
-              return (
-                <div
-                  key={expense.category}
-                  className="group flex items-center gap-3 rounded-xl p-3 hover:bg-muted/40 transition-all duration-200 cursor-default"
-                >
-                  {/* Rank badge */}
+                return (
                   <div
-                    className={`flex-shrink-0 w-7 h-7 rounded-full bg-gradient-to-br ${rankGrad} flex items-center justify-center shadow-sm`}
+                    key={expense.category}
+                    className="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted/40 transition-all duration-200 cursor-default"
                   >
-                    <span className="text-[10px] font-bold text-white leading-none">
-                      {index + 1}
-                    </span>
-                  </div>
+                    {/* Rank badge */}
+                    <div
+                      className={`flex-shrink-0 w-6 h-6 rounded-full bg-gradient-to-br ${rankGrad} flex items-center justify-center shadow-sm`}
+                    >
+                      <span className="text-[10px] font-bold text-white leading-none">
+                        {index + 1}
+                      </span>
+                    </div>
 
-                  {/* Category icon */}
-                  <div
-                    className={`flex-shrink-0 p-2 rounded-xl bg-gradient-to-br ${cfg.gradient} shadow-sm`}
-                  >
-                    <Icon className="h-3.5 w-3.5 text-white" />
-                  </div>
+                    {/* Category icon */}
+                    <div
+                      className={`flex-shrink-0 p-1.5 rounded-lg bg-gradient-to-br ${cfg.gradient} shadow-sm`}
+                    >
+                      <Icon className="h-3 w-3 text-white" />
+                    </div>
 
-                  {/* Label + progress bar */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <p className="text-sm font-semibold text-foreground truncate group-hover:text-foreground/90">
-                        {expense.category}
-                      </p>
-                      <div className="flex items-center gap-2 ml-2 flex-shrink-0">
-                        <span
-                          className="text-xs font-bold px-1.5 py-0.5 rounded-full"
-                          style={{ background: cfg.light, border: `1px solid ${cfg.border}`, color: cfg.color }}
-                        >
-                          {expense.percentage}%
-                        </span>
-                        <p className="text-sm font-bold text-foreground tabular-nums">
-                          {fmt(expense.amount)}
+                    {/* Label + progress bar */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between mb-1">
+                        <p className="text-xs font-semibold text-foreground truncate group-hover:text-foreground/90">
+                          {expense.category}
                         </p>
+                        <div className="flex items-center gap-1.5 ml-2 flex-shrink-0">
+                          <span
+                            className="text-[11px] font-bold px-1.5 py-0.2 rounded-full"
+                            style={{ background: cfg.light, border: `1px solid ${cfg.border}`, color: cfg.color }}
+                          >
+                            {expense.percentage}%
+                          </span>
+                          <p className="text-xs font-bold text-foreground tabular-nums">
+                            {fmt(expense.amount)}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Gradient progress bar */}
+                      <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full bg-gradient-to-r ${cfg.gradient} transition-all duration-700`}
+                          style={{ width: `${expense.percentage}%` }}
+                        />
                       </div>
                     </div>
-
-                    {/* Gradient progress bar */}
-                    <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full bg-gradient-to-r ${cfg.gradient} transition-all duration-700`}
-                        style={{ width: `${expense.percentage}%` }}
-                      />
-                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
 
             {/* Mini summary footer */}
-            <div className="mt-2 pt-3 border-t border-border/50 flex items-center justify-between text-xs text-muted-foreground">
-              <span>{monthExpenses.length} transaction{monthExpenses.length !== 1 ? "s" : ""} this month</span>
+            <div className="mt-auto pt-3 border-t border-border/50 flex items-center justify-between text-xs text-muted-foreground">
+              <span>
+                {categoryExpenses.length} categor{categoryExpenses.length !== 1 ? "ies" : "y"} · {monthExpenses.length} transaction{monthExpenses.length !== 1 ? "s" : ""}
+              </span>
               <span className="font-semibold text-foreground">
                 Total: ₹{totalAmount.toLocaleString("en-IN")}
               </span>
             </div>
-          </div>
+          </>
         )}
       </CardContent>
     </Card>
