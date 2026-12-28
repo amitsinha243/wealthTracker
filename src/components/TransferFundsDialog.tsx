@@ -51,9 +51,15 @@ export const TransferFundsDialog = () => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" className="group relative overflow-hidden bg-gradient-to-br from-blue-600 to-indigo-500 hover:from-blue-500 hover:to-indigo-400 border-none shadow-lg shadow-blue-500/20 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]">
-          <div className="flex items-center gap-1.5 relative z-10">
-            <ArrowLeftRight className="h-3.5 w-3.5 text-white" />
+        <Button
+          size="sm"
+          className="group relative h-9 overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-indigo-500 hover:from-blue-500 hover:to-indigo-400 text-white border border-blue-400/30 shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/30 transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 px-3.5"
+        >
+          <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
+          <div className="flex items-center gap-2 relative z-10">
+            <span className="p-1 rounded-lg bg-white/15 group-hover:bg-white/25 transition-colors">
+              <ArrowLeftRight className="h-3.5 w-3.5 text-white" />
+            </span>
             <span className="font-semibold tracking-wide text-xs">Transfer</span>
           </div>
         </Button>

@@ -111,23 +111,30 @@ export const MutualFundDetails = ({ funds, onRefresh, onUpdate, onDelete }: Mutu
   }
 
   const totalValue = funds.reduce((sum, f) => sum + f.units * f.nav, 0);
+  const totalUnits = funds.reduce((sum, f) => sum + f.units, 0);
+  const topFund = funds.reduce((best, f) => (f.units * f.nav > best.units * best.nav ? f : best), funds[0]);
 
   return (
-    <div className="space-y-5">
-      {/* Section header */}
-      <div className="flex items-center justify-between pb-4 border-b border-border/60">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-blue-500/10">
-            <BarChart2 className="h-5 w-5 text-blue-500" />
-          </div>
-          <div>
-            <h3 className="text-base font-semibold text-foreground">Mutual Funds</h3>
-            <p className="text-xs text-muted-foreground">{funds.length} active investment{funds.length !== 1 ? "s" : ""}</p>
-          </div>
+    <div className="space-y-4">
+      {/* Summary Strip */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3">
+          <p className="text-[11px] text-muted-foreground">Portfolio Value</p>
+          <p className="text-sm sm:text-base font-bold text-blue-500 truncate">
+            ₹{totalValue.toLocaleString("en-IN")}
+          </p>
         </div>
-        <div className="text-right space-y-0.5">
-          <p className="text-xs text-muted-foreground">Total Value</p>
-          <p className="text-xl font-bold text-foreground">₹{totalValue.toLocaleString("en-IN")}</p>
+        <div className="rounded-xl border border-border/50 bg-muted/30 p-3">
+          <p className="text-[11px] text-muted-foreground">Total Units</p>
+          <p className="text-sm sm:text-base font-bold text-foreground truncate">
+            {totalUnits.toFixed(2)}
+          </p>
+        </div>
+        <div className="rounded-xl border border-border/50 bg-muted/30 p-3">
+          <p className="text-[11px] text-muted-foreground">Top Holding</p>
+          <p className="text-sm sm:text-base font-bold text-foreground truncate">
+            {topFund.fundName}
+          </p>
         </div>
       </div>
 

@@ -130,25 +130,25 @@ export const FixedDepositDetails = ({ deposits, onUpdate, onDelete }: FixedDepos
   const totalInterest = totalMaturity - totalPrincipal;
 
   return (
-    <div className="space-y-5">
-      {/* Section header */}
-      <div className="flex items-center justify-between pb-4 border-b border-border/60">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-amber-500/10">
-            <Landmark className="h-5 w-5 text-amber-500" />
-          </div>
-          <div>
-            <h3 className="text-base font-semibold text-foreground">Deposits</h3>
-            <p className="text-xs text-muted-foreground">{deposits.length} active deposit{deposits.length !== 1 ? "s" : ""}</p>
-          </div>
-        </div>
-        <div className="text-right space-y-0.5">
-          <p className="text-xs text-muted-foreground">Principal / Maturity</p>
-          <p className="text-xl font-bold text-foreground">
+    <div className="space-y-4">
+      {/* Summary Strip */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
+          <p className="text-[11px] text-muted-foreground">Total Principal</p>
+          <p className="text-sm sm:text-base font-bold text-amber-500 truncate">
             ₹{totalPrincipal.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
           </p>
-          <p className="text-xs font-semibold text-emerald-500">
-            ▲ ₹{totalInterest.toLocaleString("en-IN", { maximumFractionDigits: 0 })} interest
+        </div>
+        <div className="rounded-xl border border-border/50 bg-muted/30 p-3">
+          <p className="text-[11px] text-muted-foreground">Maturity Value</p>
+          <p className="text-sm sm:text-base font-bold text-foreground truncate">
+            ₹{totalMaturity.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+          </p>
+        </div>
+        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
+          <p className="text-[11px] text-muted-foreground">Est. Interest</p>
+          <p className="text-sm sm:text-base font-bold text-emerald-500 truncate">
+            +₹{totalInterest.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
           </p>
         </div>
       </div>

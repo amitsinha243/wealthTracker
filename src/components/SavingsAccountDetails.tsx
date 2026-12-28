@@ -66,23 +66,30 @@ export const SavingsAccountDetails = ({ accounts, onUpdate, onDelete, incomes, e
   }
 
   const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
+  const totalAnnualInterest = accounts.reduce((sum, acc) => sum + (acc.balance * acc.interestRate) / 100, 0);
+  const avgRate = accounts.length > 0 ? accounts.reduce((sum, acc) => sum + acc.interestRate, 0) / accounts.length : 0;
 
   return (
-    <div className="space-y-5">
-      {/* Section header */}
-      <div className="flex items-center justify-between pb-4 border-b border-border/60">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-blue-500/10">
-            <Building2 className="h-5 w-5 text-blue-500" />
-          </div>
-          <div>
-            <h3 className="text-base font-semibold text-foreground">Savings Accounts</h3>
-            <p className="text-xs text-muted-foreground">{accounts.length} account{accounts.length !== 1 ? "s" : ""} · Total across all banks</p>
-          </div>
+    <div className="space-y-4">
+      {/* Summary Strip */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
+          <p className="text-[11px] text-muted-foreground">Total Balance</p>
+          <p className="text-sm sm:text-base font-bold text-emerald-500 truncate">
+            ₹{totalBalance.toLocaleString("en-IN")}
+          </p>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground mb-0.5">Total Balance</p>
-          <p className="text-2xl font-bold text-foreground">₹{totalBalance.toLocaleString("en-IN")}</p>
+        <div className="rounded-xl border border-border/50 bg-muted/30 p-3">
+          <p className="text-[11px] text-muted-foreground">Avg Interest</p>
+          <p className="text-sm sm:text-base font-bold text-foreground">
+            {avgRate.toFixed(1)}% p.a.
+          </p>
+        </div>
+        <div className="rounded-xl border border-border/50 bg-muted/30 p-3">
+          <p className="text-[11px] text-muted-foreground">Est. Annual Yield</p>
+          <p className="text-sm sm:text-base font-bold text-emerald-500 truncate">
+            +₹{totalAnnualInterest.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+          </p>
         </div>
       </div>
 

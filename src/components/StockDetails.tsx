@@ -65,23 +65,30 @@ export const StockDetails = ({ stocks, onUpdate, onDelete, onRefresh }: StockDet
   }
 
   const totalValue = stocks.reduce((sum, s) => sum + s.quantity * s.purchasePrice, 0);
+  const totalShares = stocks.reduce((sum, s) => sum + s.quantity, 0);
+  const topStock = stocks.reduce((best, s) => (s.quantity * s.purchasePrice > best.quantity * best.purchasePrice ? s : best), stocks[0]);
 
   return (
-    <div className="space-y-5">
-      {/* Section header */}
-      <div className="flex items-center justify-between pb-4 border-b border-border/60">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-violet-500/10">
-            <TrendingUp className="h-5 w-5 text-violet-500" />
-          </div>
-          <div>
-            <h3 className="text-base font-semibold text-foreground">Stocks</h3>
-            <p className="text-xs text-muted-foreground">{stocks.length} holding{stocks.length !== 1 ? "s" : ""}</p>
-          </div>
+    <div className="space-y-4">
+      {/* Summary Strip */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-3">
+          <p className="text-[11px] text-muted-foreground">Total Invested</p>
+          <p className="text-sm sm:text-base font-bold text-violet-500 truncate">
+            ₹{totalValue.toLocaleString("en-IN")}
+          </p>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground mb-0.5">Total Invested</p>
-          <p className="text-2xl font-bold text-foreground">₹{totalValue.toLocaleString("en-IN")}</p>
+        <div className="rounded-xl border border-border/50 bg-muted/30 p-3">
+          <p className="text-[11px] text-muted-foreground">Total Shares</p>
+          <p className="text-sm sm:text-base font-bold text-foreground truncate">
+            {totalShares.toLocaleString("en-IN")}
+          </p>
+        </div>
+        <div className="rounded-xl border border-border/50 bg-muted/30 p-3">
+          <p className="text-[11px] text-muted-foreground">Top Holding</p>
+          <p className="text-sm sm:text-base font-bold text-foreground truncate">
+            {topStock.symbol}
+          </p>
         </div>
       </div>
 

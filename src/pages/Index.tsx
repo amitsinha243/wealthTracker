@@ -309,114 +309,124 @@ const Index = () => {
       <main className="container mx-auto px-4 py-8 flex-1">
         {/* Assets Overview */}
         <section className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-foreground">Your Assets</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-xl font-semibold text-foreground">Your Assets</h2>
+              <p className="text-xs text-muted-foreground">
+                Portfolio allocation across {savingsAccounts.length + mutualFunds.length + fixedDeposits.length + stocks.length} holdings
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                Deposits {totalAssets > 0 ? ((totalFixedDeposits / totalAssets) * 100).toFixed(0) : 0}%
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                MF {totalAssets > 0 ? ((totalMutualFunds / totalAssets) * 100).toFixed(0) : 0}%
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                Savings {totalAssets > 0 ? ((totalSavings / totalAssets) * 100).toFixed(0) : 0}%
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-violet-500" />
+                Stocks {totalAssets > 0 ? ((totalStocks / totalAssets) * 100).toFixed(0) : 0}%
+              </span>
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            <div className="space-y-4">
-              <AssetCard
-                title="Deposits"
-                amount={totalFixedDeposits}
-                icon={Landmark}
-                accentGradient="from-amber-600 to-yellow-400"
-                accentLight="#f59e0b14"
-                accentBorder="#f59e0b30"
-                accentColor="#f59e0b"
-                thisMonth={totalFixedDeposits}
-                lastMonth={getFixedDepositsValueAsOf(previousMonth, previousYear)}
-                count={fixedDeposits.length}
-                countLabel={`deposit${fixedDeposits.length !== 1 ? 's' : ''}`}
-                onViewDetails={() => setSelectedAsset('fixeddeposits')}
+
+          {/* Portfolio Allocation Bar */}
+          {totalAssets > 0 && (
+            <div className="h-2 w-full rounded-full bg-muted/50 overflow-hidden flex gap-0.5 mb-5">
+              <div
+                className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-700"
+                style={{ width: `${Math.max(0, (totalFixedDeposits / totalAssets) * 100)}%` }}
               />
-              <Button
-                variant="outline"
-                className="w-full group hover:border-amber-500/50 hover:bg-amber-50/50 transition-all duration-300"
-                onClick={() => setAddAssetType('fixed-deposit')}
-              >
-                <div className="p-1 rounded-md bg-amber-100 text-amber-600 mr-2 group-hover:bg-amber-600 group-hover:text-white transition-colors">
-                  <Plus className="h-3.5 w-3.5" />
-                </div>
-                <span className="font-medium">Add Deposit</span>
-              </Button>
-            </div>
-            <div className="space-y-4">
-              <AssetCard
-                title="Mutual Funds"
-                amount={totalMutualFunds}
-                icon={TrendingUp}
-                accentGradient="from-blue-600 to-indigo-500"
-                accentLight="#3b82f614"
-                accentBorder="#3b82f630"
-                accentColor="#3b82f6"
-                thisMonth={totalMutualFunds}
-                lastMonth={getMutualFundsValueAsOf(previousMonth, previousYear)}
-                count={mutualFunds.length}
-                countLabel={`fund${mutualFunds.length !== 1 ? 's' : ''}`}
-                onViewDetails={() => setSelectedAsset('mutualfunds')}
+              <div
+                className="h-full bg-gradient-to-r from-blue-600 to-indigo-500 transition-all duration-700"
+                style={{ width: `${Math.max(0, (totalMutualFunds / totalAssets) * 100)}%` }}
               />
-              <Button
-                variant="outline"
-                className="w-full group hover:border-blue-500/50 hover:bg-blue-50/50 transition-all duration-300"
-                onClick={() => setAddAssetType('mutual-fund')}
-              >
-                <div className="p-1 rounded-md bg-blue-100 text-blue-600 mr-2 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                  <Plus className="h-3.5 w-3.5" />
-                </div>
-                <span className="font-medium">Add Mutual Fund</span>
-              </Button>
-            </div>
-            <div className="space-y-4">
-              <AssetCard
-                title="Savings Account"
-                amount={totalSavings}
-                icon={PiggyBank}
-                accentGradient="from-emerald-600 to-teal-400"
-                accentLight="#10b98114"
-                accentBorder="#10b98130"
-                accentColor="#10b981"
-                thisMonth={totalSavings}
-                lastMonth={getSavingsBalanceAsOf(previousMonth, previousYear)}
-                count={savingsAccounts.length}
-                countLabel={`account${savingsAccounts.length !== 1 ? 's' : ''}`}
-                onViewDetails={() => setSelectedAsset('savings')}
+              <div
+                className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-700"
+                style={{ width: `${Math.max(0, (totalSavings / totalAssets) * 100)}%` }}
               />
-              <Button
-                variant="outline"
-                className="w-full group hover:border-emerald-500/50 hover:bg-emerald-50/50 transition-all duration-300"
-                onClick={() => setAddAssetType('savings')}
-              >
-                <div className="p-1 rounded-md bg-emerald-100 text-emerald-600 mr-2 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                  <Plus className="h-3.5 w-3.5" />
-                </div>
-                <span className="font-medium">Add Savings Account</span>
-              </Button>
-            </div>
-            <div className="space-y-4">
-              <AssetCard
-                title="Stocks"
-                amount={totalStocks}
-                icon={TrendingUp}
-                accentGradient="from-violet-600 to-purple-400"
-                accentLight="#8b5cf614"
-                accentBorder="#8b5cf630"
-                accentColor="#8b5cf6"
-                thisMonth={totalStocks}
-                lastMonth={getStocksValueAsOf(previousMonth, previousYear)}
-                count={stocks.length}
-                countLabel={`holding${stocks.length !== 1 ? 's' : ''}`}
-                onViewDetails={() => setSelectedAsset('stocks')}
+              <div
+                className="h-full bg-gradient-to-r from-violet-600 to-purple-400 transition-all duration-700"
+                style={{ width: `${Math.max(0, (totalStocks / totalAssets) * 100)}%` }}
               />
-              <Button
-                variant="outline"
-                className="w-full group hover:border-violet-500/50 hover:bg-violet-50/50 transition-all duration-300"
-                onClick={() => setAddAssetType('stock')}
-              >
-                <div className="p-1 rounded-md bg-violet-100 text-violet-600 mr-2 group-hover:bg-violet-600 group-hover:text-white transition-colors">
-                  <Plus className="h-3.5 w-3.5" />
-                </div>
-                <span className="font-medium">Add Stock</span>
-              </Button>
             </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            <AssetCard
+              title="Deposits"
+              amount={totalFixedDeposits}
+              icon={Landmark}
+              accentGradient="from-amber-600 to-yellow-400"
+              accentLight="#f59e0b14"
+              accentBorder="#f59e0b30"
+              accentColor="#f59e0b"
+              thisMonth={totalFixedDeposits}
+              lastMonth={getFixedDepositsValueAsOf(previousMonth, previousYear)}
+              portfolioShare={totalAssets > 0 ? (totalFixedDeposits / totalAssets) * 100 : 0}
+              count={fixedDeposits.length}
+              countLabel={`deposit${fixedDeposits.length !== 1 ? 's' : ''}`}
+              onViewDetails={() => setSelectedAsset('fixeddeposits')}
+              onAdd={() => setAddAssetType('fixed-deposit')}
+              addLabel="Deposit"
+            />
+            <AssetCard
+              title="Mutual Funds"
+              amount={totalMutualFunds}
+              icon={TrendingUp}
+              accentGradient="from-blue-600 to-indigo-500"
+              accentLight="#3b82f614"
+              accentBorder="#3b82f630"
+              accentColor="#3b82f6"
+              thisMonth={totalMutualFunds}
+              lastMonth={getMutualFundsValueAsOf(previousMonth, previousYear)}
+              portfolioShare={totalAssets > 0 ? (totalMutualFunds / totalAssets) * 100 : 0}
+              count={mutualFunds.length}
+              countLabel={`fund${mutualFunds.length !== 1 ? 's' : ''}`}
+              onViewDetails={() => setSelectedAsset('mutualfunds')}
+              onAdd={() => setAddAssetType('mutual-fund')}
+              addLabel="Fund"
+            />
+            <AssetCard
+              title="Savings Account"
+              amount={totalSavings}
+              icon={PiggyBank}
+              accentGradient="from-emerald-600 to-teal-400"
+              accentLight="#10b98114"
+              accentBorder="#10b98130"
+              accentColor="#10b981"
+              thisMonth={totalSavings}
+              lastMonth={getSavingsBalanceAsOf(previousMonth, previousYear)}
+              portfolioShare={totalAssets > 0 ? (totalSavings / totalAssets) * 100 : 0}
+              count={savingsAccounts.length}
+              countLabel={`account${savingsAccounts.length !== 1 ? 's' : ''}`}
+              onViewDetails={() => setSelectedAsset('savings')}
+              onAdd={() => setAddAssetType('savings')}
+              addLabel="Account"
+            />
+            <AssetCard
+              title="Stocks"
+              amount={totalStocks}
+              icon={TrendingUp}
+              accentGradient="from-violet-600 to-purple-400"
+              accentLight="#8b5cf614"
+              accentBorder="#8b5cf630"
+              accentColor="#8b5cf6"
+              thisMonth={totalStocks}
+              lastMonth={getStocksValueAsOf(previousMonth, previousYear)}
+              portfolioShare={totalAssets > 0 ? (totalStocks / totalAssets) * 100 : 0}
+              count={stocks.length}
+              countLabel={`holding${stocks.length !== 1 ? 's' : ''}`}
+              onViewDetails={() => setSelectedAsset('stocks')}
+              onAdd={() => setAddAssetType('stock')}
+              addLabel="Stock"
+            />
           </div>
         </section>
 
@@ -424,17 +434,20 @@ const Index = () => {
         <section>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
             <h2 className="text-xl font-semibold text-foreground">Financial Insights</h2>
-            <div className="flex flex-wrap gap-2 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-muted/30 border border-border/40">
               <AddIncomeDialog />
               <TransferFundsDialog />
               <Button
                 onClick={() => setShowAddExpense(true)}
                 size="sm"
-                className="group relative overflow-hidden bg-gradient-to-br from-rose-600 to-pink-500 hover:from-rose-500 hover:to-pink-400 border-none shadow-lg shadow-rose-500/20 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] px-3"
+                className="group relative h-9 overflow-hidden rounded-xl bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-500 hover:to-pink-400 text-white border border-rose-400/30 shadow-md shadow-rose-500/20 hover:shadow-lg hover:shadow-rose-500/30 transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 px-3.5"
               >
-                <div className="flex items-center gap-1.5 relative z-10">
-                  <Receipt className="h-3.5 w-3.5 text-white" />
-                  <span className="font-semibold tracking-wide text-xs">Expense</span>
+                <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
+                <div className="flex items-center gap-2 relative z-10">
+                  <span className="p-1 rounded-lg bg-white/15 group-hover:bg-white/25 transition-colors">
+                    <Receipt className="h-3.5 w-3.5 text-white" />
+                  </span>
+                  <span className="font-semibold tracking-wide text-xs">Add Expense</span>
                 </div>
               </Button>
             </div>
@@ -450,22 +463,107 @@ const Index = () => {
 
       {/* Asset Details Dialog */}
       <Dialog open={selectedAsset !== null} onOpenChange={() => setSelectedAsset(null)}>
-        <DialogContent className="w-[95vw] sm:max-w-lg max-h-[80vh] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
-            <DialogTitle className="text-xl">Asset Details</DialogTitle>
-          </DialogHeader>
-           {selectedAsset === 'savings' && (
-            <SavingsAccountDetails
-              accounts={savingsAccounts}
-              onUpdate={updateSavingsAccount}
-              onDelete={deleteSavingsAccount}
-              incomes={incomes}
-              expenses={expenses}
-            />
-          )}
-          {selectedAsset === 'mutualfunds' && <MutualFundDetails funds={mutualFunds} onRefresh={() => window.location.reload()} onUpdate={updateMutualFund} onDelete={deleteMutualFund} />}
-          {selectedAsset === 'fixeddeposits' && <FixedDepositDetails deposits={fixedDeposits} onUpdate={updateFixedDeposit} onDelete={deleteFixedDeposit} />}
-          {selectedAsset === 'stocks' && <StockDetails stocks={stocks} onUpdate={updateStock} onDelete={deleteStock} onRefresh={fetchAssets} />}
+        <DialogContent className="w-[95vw] sm:max-w-2xl p-0 overflow-hidden border-none sm:rounded-2xl">
+          {selectedAsset && (() => {
+            const meta = {
+              fixeddeposits: {
+                title: "Deposits",
+                subtitle: `${fixedDeposits.length} deposit${fixedDeposits.length !== 1 ? "s" : ""} · FD & RD`,
+                total: totalFixedDeposits,
+                gradient: "from-amber-600 to-yellow-500",
+                icon: Landmark,
+              },
+              mutualfunds: {
+                title: "Mutual Funds",
+                subtitle: `${mutualFunds.length} fund${mutualFunds.length !== 1 ? "s" : ""} in portfolio`,
+                total: totalMutualFunds,
+                gradient: "from-blue-600 to-indigo-500",
+                icon: TrendingUp,
+              },
+              savings: {
+                title: "Savings Accounts",
+                subtitle: `${savingsAccounts.length} linked account${savingsAccounts.length !== 1 ? "s" : ""}`,
+                total: totalSavings,
+                gradient: "from-emerald-600 to-teal-500",
+                icon: PiggyBank,
+              },
+              stocks: {
+                title: "Stock Holdings",
+                subtitle: `${stocks.length} holding${stocks.length !== 1 ? "s" : ""} in portfolio`,
+                total: totalStocks,
+                gradient: "from-violet-600 to-purple-500",
+                icon: TrendingUp,
+              },
+            }[selectedAsset];
+            const HeaderIcon = meta.icon;
+
+            return (
+              <>
+                <div className={`bg-gradient-to-br ${meta.gradient} px-5 py-5 sm:px-6 text-white relative overflow-hidden`}>
+                  <div className="absolute -right-4 -top-4 opacity-10 pointer-events-none">
+                    <HeaderIcon size={120} />
+                  </div>
+                  <DialogHeader className="relative z-10 pr-8">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2.5 rounded-xl bg-white/15 backdrop-blur-sm">
+                          <HeaderIcon className="h-5 w-5 text-white" />
+                        </div>
+                        <div>
+                          <DialogTitle className="text-xl font-bold text-white">
+                            {meta.title}
+                          </DialogTitle>
+                          <p className="text-xs text-white/80 mt-0.5">{meta.subtitle}</p>
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <p className="text-[11px] uppercase tracking-wider text-white/75">Total Value</p>
+                        <p className="text-lg sm:text-xl font-bold text-white">
+                          ₹{meta.total.toLocaleString("en-IN")}
+                        </p>
+                      </div>
+                    </div>
+                  </DialogHeader>
+                </div>
+
+                <div className="p-4 sm:p-6 max-h-[68vh] overflow-y-auto">
+                  {selectedAsset === 'savings' && (
+                    <SavingsAccountDetails
+                      accounts={savingsAccounts}
+                      onUpdate={updateSavingsAccount}
+                      onDelete={deleteSavingsAccount}
+                      incomes={incomes}
+                      expenses={expenses}
+                    />
+                  )}
+                  {selectedAsset === 'mutualfunds' && (
+                    <MutualFundDetails
+                      funds={mutualFunds}
+                      onRefresh={() => window.location.reload()}
+                      onUpdate={updateMutualFund}
+                      onDelete={deleteMutualFund}
+                    />
+                  )}
+                  {selectedAsset === 'fixeddeposits' && (
+                    <FixedDepositDetails
+                      deposits={fixedDeposits}
+                      onUpdate={updateFixedDeposit}
+                      onDelete={deleteFixedDeposit}
+                    />
+                  )}
+                  {selectedAsset === 'stocks' && (
+                    <StockDetails
+                      stocks={stocks}
+                      onUpdate={updateStock}
+                      onDelete={deleteStock}
+                      onRefresh={fetchAssets}
+                    />
+                  )}
+                </div>
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
 
