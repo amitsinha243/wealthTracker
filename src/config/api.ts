@@ -6,8 +6,10 @@
 //Azure App Service
 export const API_BASE_URL = 'https://wealthtracker-backend-app-243.azurewebsites.net/api';
 
-// Helper to get auth token from localStorage
-export const getAuthToken = () => localStorage.getItem('authToken');
+import { getAuthTokenCookie } from '@/utils/authCookies';
+
+// Helper to get auth token from cookie
+export const getAuthToken = () => getAuthTokenCookie();
 
 // Helper to set auth headers
 export const getAuthHeaders = () => ({
